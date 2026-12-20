@@ -26,7 +26,7 @@ assert.deepEqual(dividir(['El Dr. Pérez citó el art. 5 del código. Luego sali
 // frases larguísimas se cortan sin perder texto
 const larga = 'palabra larga, '.repeat(100).trim();
 const partes = dividir([larga]).map(f => f.t);
-assert.ok(partes.every(p => p.length <= 350));
+assert.ok(partes.every(p => p.length <= 200));
 assert.equal(partes.join(' '), larga);
 assert.equal(dividir(['x'.repeat(1000)]).map(f => f.t).join(''), 'x'.repeat(1000));
 

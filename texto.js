@@ -3,7 +3,7 @@
 const NUMERO_DE_PAGINA = /^[\s\-–—|]*(p[áa]g(ina|\.)?\s*)?\d{1,4}(\s*(de|\/)\s*\d{1,4})?[\s\-–—|]*$/i;
 const TERMINA_ORACION = /[.!?:…]["”»')\]]*$/;
 const ABREVIATURA = /(^|[\s(])(Dr|Dra|Sr|Sra|Srta|Prof|Arts?|Núm|Nro|Págs?|p|pp|Ej|vs|Cap|Fig|Vol|Ed|Inc|[A-ZÁÉÍÓÚÑ])\.\s*$/iu;
-const MAX = 350; // frases más largas gastan demasiada memoria en el celular
+const MAX = 200; // frases más largas gastan demasiada memoria en el celular
 
 // paginas: [[{ t: 'texto de la línea', y: altura }]]  →  ['párrafo', ...]
 export function limpiar(paginas) {

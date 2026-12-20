@@ -11,7 +11,7 @@ Necesitas un iPhone con **iOS 17.5 o posterior** (Ajustes → General → Inform
 3. En **Repository name** escribe `estudio-por-voz`. Deja marcado **Public** (el plan gratis lo exige; solo se ve el código de la app, nunca tus PDF). Toca **Create repository**.
 4. En la página que aparece, toca el enlace **uploading an existing file**.
 5. Abre en tu computador la carpeta `estudio-por-voz`. Selecciona **todo lo que hay dentro** (Ctrl + A), incluidas las carpetas `lib` e `iconos`, y arrástralo a la página. No arrastres la carpeta `estudio-por-voz` completa: `index.html` tiene que quedar en el primer nivel.
-6. Espera a que suban todos los archivos (son unos 35 MB) y toca **Commit changes**.
+6. Espera a que suban todos los archivos (son unos 45 MB) y toca **Commit changes**.
 7. Comprueba que en la lista se vean `index.html`, `lib` e `iconos`.
 8. Ve a **Settings** (en la barra del repositorio) → **Pages** (menú de la izquierda).
 9. En **Source** elige **Deploy from a branch**. En **Branch** elige **main** y **/ (root)**. Toca **Save**.

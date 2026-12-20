@@ -2,6 +2,8 @@ import { limpiar, dividir } from './texto.js';
 
 const $ = id => document.getElementById(id);
 const audio = $('audio');
+// El iPad se presenta como Mac, pero con pantalla táctil.
+const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 /* ---------- Base de datos ----------
    docs:     { id, titulo, creado, frases, hechas, dur, pos, listo }
@@ -152,32 +154,12 @@ function explicar(e) {
   return 'Se detuvo la generación: ' + (e?.message ?? e) + '. Lo avanzado quedó guardado; toca Continuar.';
 }
 
-// Varios núcleos aceleran mucho, pero en algunos iPhone pueden fallar o cerrar la app.
-// Si el primer intento no termina bien, queda anotado y se usa un solo núcleo.
-function hilosSeguros() {
-  if (localStorage.hilos === 'probando') localStorage.hilos = 'no';
-  if (!crossOriginIsolated || localStorage.hilos === 'no') return 1;
-  return Math.min(4, navigator.hardwareConcurrency || 1);
-}
-
 async function generar(id) {
-  const hilos = hilosSeguros();
-  try {
-    await generarCon(id, hilos);
-  } catch (e) {
-    if (localStorage.hilos !== 'probando') throw e;
-    console.warn('Varios núcleos fallaron, se usa uno', e);
-    localStorage.hilos = 'no';
-    await generarCon(id, 1);
-  }
-}
-
-async function generarCon(id, hilos) {
   const doc = await leerDoc(id);
   const frases = await leerArchivo([id, 'texto']);
-  if (!doc || enCurso.cancelado) return;
+  if (!doc || doc.listo || enCurso.cancelado) return;
   const worker = new Worker(new URL('voz-worker.js', import.meta.url), { type: 'module' });
-  let limite, inicio;
+  let inicio;
   try {
     await new Promise((ok, mal) => {
       enCurso.cancelar = ok;
@@ -186,17 +168,14 @@ async function generarCon(id, hilos) {
         try {
           if (m.error) throw new Error(m.error);
           if (m.descarga) progreso(`Descargando la voz (solo una vez): ${Math.floor(m.descarga * 100)} %`);
-          if (m.cargando) {
-            progreso('Preparando la voz…');
-            inicio = Date.now();
-            if (hilos > 1 && localStorage.hilos !== 'ok') {
-              localStorage.hilos = 'probando';
-              limite = setTimeout(() => mal(new Error('la voz no respondió')), 60000);
+          if (m.etapa) {
+            localStorage.etapa = m.etapa; // si iOS cierra la app, al volver se sabe en qué iba
+            if (m.etapa === 'cargar la voz') {
+              progreso('Preparando la voz…');
+              inicio = Date.now();
             }
           }
           if (m.mp3) {
-            clearTimeout(limite);
-            if (localStorage.hilos === 'probando') localStorage.hilos = 'ok';
             await base('readwrite', (docs, archivos) => {
               archivos.put(m.mp3, [id, 'seg', m.i]);
               // Si falló el trozo anterior no se avanza: así nunca queda un hueco en el audio.
@@ -212,11 +191,11 @@ async function generarCon(id, hilos) {
           }
         } catch (e) { mal(e); }
       };
-      worker.postMessage({ frases, desde: doc.hechas, hilos });
+      worker.postMessage({ frases, desde: doc.hechas, esIphone, hilos: crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1 });
     });
   } finally {
-    clearTimeout(limite);
     worker.terminate();
+    localStorage.removeItem('etapa');
   }
 }
 
@@ -489,7 +468,11 @@ document.addEventListener('visibilitychange', () => {
   else if (enCurso) noDormir();
 });
 
-$('instalar').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || !/iPhone|iPad/.test(navigator.userAgent);
+$('instalar').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || !esIphone;
+if (localStorage.etapa) {
+  avisar(`La última vez la app se cerró al ${localStorage.etapa} (versión 3). Lo avanzado quedó guardado: toca Continuar.`);
+  localStorage.removeItem('etapa');
+}
 // En la primera visita la voz usaría un solo núcleo: se recarga una vez, salvo que ya haya algo en marcha.
 if (navigator.serviceWorker && !navigator.serviceWorker.controller) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {

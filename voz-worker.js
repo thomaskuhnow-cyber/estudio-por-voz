@@ -1,5 +1,4 @@
 // Convierte frases en MP3 con Piper, sin salir del teléfono.
-import * as ort from './lib/ort.wasm.bundle.min.mjs';
 import crearFonemizador from './lib/piper_phonemize.js';
 import { Mp3Encoder } from './lib/lamejs.js';
 
@@ -17,6 +16,7 @@ async function cargarVoz() {
 
   const r = await fetch(VOZ);
   if (!r.ok) throw new Error('No se pudo descargar la voz (' + r.status + ')');
+  postMessage({ etapa: 'descargar la voz' });
   const datos = new Uint8Array(VOZ_BYTES);
   let n = 0;
   for (const lector = r.body.getReader(); ;) {
@@ -27,9 +27,22 @@ async function cargarVoz() {
     postMessage({ descarga: n / VOZ_BYTES });
   }
   if (n !== VOZ_BYTES) throw new Error('La descarga de la voz quedó incompleta');
+  postMessage({ etapa: 'guardar la voz' });
   // Si no cabe en la caché se sigue igual: solo habrá que descargarla otra vez.
   await cache.put(VOZ, new Response(datos)).catch(console.warn);
   return datos;
+}
+
+// Safari puede agotar la memoria del iPhone al optimizar las funciones enormes de las versiones
+// nuevas de este motor (WebKit 304810, onnxruntime 26827). Ahí se usa la 1.18, de un solo núcleo.
+async function crearSesion(esIphone, hilos) {
+  const ort = await (esIphone ? import('./lib/ort-iphone.min.mjs') : import('./lib/ort.wasm.bundle.min.mjs'));
+  const lib = f => new URL('lib/' + f, import.meta.url).href;
+  ort.env.wasm.numThreads = esIphone ? 1 : hilos;
+  ort.env.wasm.wasmPaths = esIphone ? { 'ort-wasm-simd.wasm': lib('ort-wasm-simd.wasm') } : { wasm: lib('ort-wasm-simd-threaded.wasm') };
+  const voz = await cargarVoz();
+  postMessage({ etapa: 'cargar la voz' });
+  return { ort, sesion: await ort.InferenceSession.create(voz) };
 }
 
 async function fonemas(textos) {
@@ -55,13 +68,9 @@ function aMp3(voz, pausa) {
   return { mp3: new Blob(partes), segundos: pcm.length / HZ };
 }
 
-onmessage = async ({ data: { frases, desde, hilos } }) => {
+onmessage = async ({ data: { frases, desde, esIphone, hilos } }) => {
   try {
-    ort.env.wasm.numThreads = hilos;
-    ort.env.wasm.wasmPaths = { wasm: new URL('lib/ort-wasm-simd-threaded.wasm', import.meta.url).href };
-    const voz = await cargarVoz();
-    postMessage({ cargando: true });
-    const sesion = await ort.InferenceSession.create(voz);
+    const { ort, sesion } = await crearSesion(esIphone, hilos);
 
     for (let i = desde; i < frases.length;) {
       // Lotes de hasta 8000 letras: el fonemizador no admite mucho más de 16000.
@@ -71,12 +80,14 @@ onmessage = async ({ data: { frases, desde, hilos } }) => {
         if (lote.length && letras > 8000) break;
         lote.push(frases[i + lote.length].t);
       }
+      postMessage({ etapa: 'interpretar el texto' });
       for (const ids of await fonemas(lote)) {
+        postMessage({ etapa: `generar la frase ${i + 1} de ${frases.length}` });
         const entrada = new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]);
         const { output } = await sesion.run({
           input: entrada,
-          input_lengths: new ort.Tensor('int64', [BigInt(ids.length)], [1]),
-          scales: new ort.Tensor('float32', ESCALAS, [3]),
+          input_lengths: new ort.Tensor('int64', BigInt64Array.of(BigInt(ids.length)), [1]),
+          scales: new ort.Tensor('float32', Float32Array.from(ESCALAS), [3]),
         });
         const { mp3, segundos } = aMp3(output.data, frases[i].fin ? 0.6 : 0.25);
         postMessage({ i, mp3: await mp3.arrayBuffer(), segundos });
