@@ -154,10 +154,23 @@ function explicar(e) {
   return 'Se detuvo la generación: ' + (e?.message ?? e) + '. Lo avanzado quedó guardado; toca Continuar.';
 }
 
+function interpretar(textos) {
+  const worker = new Worker(new URL('fonemas-worker.js', import.meta.url), { type: 'module' });
+  return new Promise((ok, mal) => {
+    worker.onerror = e => mal(new Error(e.message || 'no se pudo interpretar el texto'));
+    worker.onmessage = ({ data }) => (data.error ? mal(new Error(data.error)) : ok(data.ids));
+    worker.postMessage(textos);
+  }).finally(() => worker.terminate());
+}
+
 async function generar(id) {
   const doc = await leerDoc(id);
   const frases = await leerArchivo([id, 'texto']);
   if (!doc || doc.listo || enCurso.cancelado) return;
+  const pendientes = frases.slice(doc.hechas);
+  localStorage.etapa = 'interpretar el texto'; // si iOS cierra la app, al volver se sabe en qué iba
+  const ids = await interpretar(pendientes.map(f => f.t)).finally(() => localStorage.removeItem('etapa'));
+  if (enCurso.cancelado) return;
   const worker = new Worker(new URL('voz-worker.js', import.meta.url), { type: 'module' });
   let inicio;
   try {
@@ -169,7 +182,7 @@ async function generar(id) {
           if (m.error) throw new Error(m.error);
           if (m.descarga) progreso(`Descargando la voz (solo una vez): ${Math.floor(m.descarga * 100)} %`);
           if (m.etapa) {
-            localStorage.etapa = m.etapa; // si iOS cierra la app, al volver se sabe en qué iba
+            localStorage.etapa = m.etapa;
             if (m.etapa === 'cargar la voz') {
               progreso('Preparando la voz…');
               inicio = Date.now();
@@ -191,7 +204,7 @@ async function generar(id) {
           }
         } catch (e) { mal(e); }
       };
-      worker.postMessage({ frases, desde: doc.hechas, esIphone, hilos: crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1 });
+      worker.postMessage({ frases: pendientes.map((f, n) => ({ ids: ids[n], fin: f.fin })), desde: doc.hechas, esIphone, hilos: crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1 });
     });
   } finally {
     worker.terminate();
@@ -470,7 +483,7 @@ document.addEventListener('visibilitychange', () => {
 
 $('instalar').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || !esIphone;
 if (localStorage.etapa) {
-  avisar(`La última vez la app se cerró al ${localStorage.etapa} (versión 3). Lo avanzado quedó guardado: toca Continuar.`);
+  avisar(`La última vez la app se cerró al ${localStorage.etapa} (versión 4). Lo avanzado quedó guardado: toca Continuar.`);
   localStorage.removeItem('etapa');
 }
 // En la primera visita la voz usaría un solo núcleo: se recarga una vez, salvo que ya haya algo en marcha.

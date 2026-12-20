@@ -1,7 +1,7 @@
 // Permite abrir la app sin conexión. Al cambiar cualquier archivo, sube este número.
-const CACHE = 'app-v3';
+const CACHE = 'app-v4';
 const BASICOS = [
-  './', 'index.html', 'estilo.css', 'app.js', 'texto.js', 'manifest.json', 'prueba.mp3',
+  './', 'index.html', 'estilo.css', 'app.js', 'texto.js', 'voz-worker.js', 'fonemas-worker.js', 'manifest.json', 'prueba.mp3',
   'iconos/icono-180.png', 'iconos/icono-192.png', 'iconos/icono-512.png',
 ];
 // Los archivos grandes (lib/) se guardan la primera vez que se usan.
