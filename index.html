@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Estudio por Voz</title>
+  <meta name="description" content="Escucha tus PDF como audiolibros, también sin conexión.">
+  <meta name="theme-color" content="#12305c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Estudio">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="iconos/icono-192.png">
+  <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <main id="biblioteca">
+    <h1>Estudio por Voz</h1>
+    <p id="instalar" class="nota" hidden>Antes de agregar tus PDF, instala la app: toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>. Lo que guardes aquí en Safari no pasa a la app instalada.</p>
+    <label class="grande">
+      <input id="archivo" type="file" accept="application/pdf,.pdf" multiple>
+      Agregar PDF
+    </label>
+    <p id="aviso" role="status" hidden></p>
+    <ul id="lista"></ul>
+    <p id="vacia" hidden>Todavía no hay nada para escuchar. Agrega un PDF o prueba primero que el audio siga sonando con la pantalla bloqueada.</p>
+    <button id="probar" class="secundario">Probar pantalla bloqueada</button>
+  </main>
+
+  <main id="reproductor" hidden>
+    <button id="volver" class="secundario">Volver a la biblioteca</button>
+    <h2 id="titulo" tabindex="-1"></h2>
+    <input id="barra" type="range" min="0" max="1" step="1" value="0" aria-label="Posición">
+    <div class="tiempos"><span id="actual">0:00</span><span id="total">0:00</span></div>
+    <div class="controles">
+      <button id="atras" aria-label="Retroceder 15 segundos">−15 s</button>
+      <button id="play" aria-label="Reproducir">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="dibujo" d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button id="adelante" aria-label="Avanzar 15 segundos">+15 s</button>
+    </div>
+    <fieldset id="velocidades"><legend>Velocidad</legend></fieldset>
+  </main>
+
+  <audio id="audio" preload="auto"></audio>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
