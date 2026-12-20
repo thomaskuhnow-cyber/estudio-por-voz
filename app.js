@@ -54,6 +54,17 @@ function cambiarDoc(docs, id, cambio) {
 
 /* ---------- Agregar PDF ---------- */
 
+// No se usa getTextContent(): recorre el texto con "for await", que falla en Safari.
+async function leerItems(pagina) {
+  const items = [];
+  const lector = pagina.streamTextContent().getReader();
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) return items;
+    items.push(...value.items);
+  }
+}
+
 async function leerPdf(archivo) {
   const pdfjs = await import('./lib/pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('lib/pdf.worker.min.mjs', import.meta.url).href;
@@ -64,7 +75,7 @@ async function leerPdf(archivo) {
     for (let n = 1; n <= pdf.numPages; n++) {
       const lineas = [];
       let t = '', y = null;
-      for (const item of (await (await pdf.getPage(n)).getTextContent()).items) {
+      for (const item of await leerItems(await pdf.getPage(n))) {
         if (item.str.trim()) y ??= item.transform[5];
         t += item.str;
         if (item.hasEOL) { lineas.push({ t, y }); t = ''; y = null; }
@@ -87,7 +98,9 @@ async function agregar(archivo) {
     console.error(e);
     return avisar(e.name === 'PasswordException'
       ? `“${archivo.name}” tiene contraseña. Guarda una copia sin contraseña y agrégala.`
-      : `No se pudo abrir “${archivo.name}”. Revisa que sea un PDF y vuelve a intentarlo.`);
+      : e.name === 'InvalidPDFException'
+      ? `“${archivo.name}” no es un PDF válido o está dañado.`
+      : `La app no pudo leer “${archivo.name}”. Detalle del error: ${e.message}`);
   }
   if (!frases.length) return avisar(`“${archivo.name}” no tiene texto: parece un documento escaneado.`);
 
@@ -477,5 +490,11 @@ document.addEventListener('visibilitychange', () => {
 });
 
 $('instalar').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || !/iPhone|iPad/.test(navigator.userAgent);
+// En la primera visita la voz usaría un solo núcleo: se recarga una vez, salvo que ya haya algo en marcha.
+if (navigator.serviceWorker && !navigator.serviceWorker.controller) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!enCurso && $('aviso').hidden && $('reproductor').hidden) location.reload();
+  }, { once: true });
+}
 navigator.serviceWorker?.register('sw.js').catch(console.error);
 pintar().catch(e => { console.error(e); avisar('No se pudo abrir la biblioteca. Cierra la app y vuelve a abrirla.'); });

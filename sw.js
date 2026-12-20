@@ -1,5 +1,5 @@
-// Permite abrir la app sin conexión. Al cambiar cualquier archivo, sube este número.
-const CACHE = 'app-v1';
+pero// Permite abrir la app sin conexión. Al cambiar cualquier archivo, sube este número.
+const CACHE = 'app-v2';
 const BASICOS = [
   './', 'index.html', 'estilo.css', 'app.js', 'texto.js', 'manifest.json', 'prueba.mp3',
   'iconos/icono-180.png', 'iconos/icono-192.png', 'iconos/icono-512.png',
