@@ -1,5 +1,5 @@
 // Permite abrir la app sin conexión. Al cambiar cualquier archivo, sube este número.
-const CACHE = 'app-v4';
+const CACHE = 'app-v5';
 const BASICOS = [
   './', 'index.html', 'estilo.css', 'app.js', 'texto.js', 'voz-worker.js', 'fonemas-worker.js', 'manifest.json', 'prueba.mp3',
   'iconos/icono-180.png', 'iconos/icono-192.png', 'iconos/icono-512.png',
@@ -27,7 +27,7 @@ async function responder(e) {
   const cache = await caches.open(CACHE);
   let r = await cache.match(e.request, { ignoreSearch: true });
   if (!r) {
-    r = await fetch(e.request);
+    r = await fetch(e.request, { cache: 'no-cache' });
     if (r.status === 200) e.waitUntil(cache.put(e.request, r.clone()).catch(console.warn));
   }
   // GitHub Pages no permite configurar estas cabeceras; con ellas la voz puede usar varios núcleos.

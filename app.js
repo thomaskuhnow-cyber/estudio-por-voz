@@ -483,14 +483,12 @@ document.addEventListener('visibilitychange', () => {
 
 $('instalar').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || !esIphone;
 if (localStorage.etapa) {
-  avisar(`La última vez la app se cerró al ${localStorage.etapa} (versión 4). Lo avanzado quedó guardado: toca Continuar.`);
+  avisar(`La última vez la app se cerró al ${localStorage.etapa} (versión 5). Lo avanzado quedó guardado: toca Continuar.`);
   localStorage.removeItem('etapa');
 }
-// En la primera visita la voz usaría un solo núcleo: se recarga una vez, salvo que ya haya algo en marcha.
-if (navigator.serviceWorker && !navigator.serviceWorker.controller) {
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!enCurso && $('aviso').hidden && $('reproductor').hidden) location.reload();
-  }, { once: true });
-}
+// Al instalarse o actualizarse se recarga, para no mezclar versiones, salvo que ya haya algo en marcha.
+navigator.serviceWorker?.addEventListener('controllerchange', () => {
+  if (!enCurso && $('reproductor').hidden) location.reload();
+}, { once: true });
 navigator.serviceWorker?.register('sw.js').catch(console.error);
 pintar().catch(e => { console.error(e); avisar('No se pudo abrir la biblioteca. Cierra la app y vuelve a abrirla.'); });
