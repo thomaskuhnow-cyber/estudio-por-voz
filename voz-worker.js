@@ -1,15 +1,16 @@
 // Convierte frases en MP3 con Piper, sin salir del teléfono.
 import { Mp3Encoder } from './lib/lamejs.js';
 
-// Voz es_MX "ald" (dominio público). El enlace apunta a una versión fija para que nunca cambie.
-const VOZ = 'https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/es/es_MX/ald/medium/es_MX-ald-medium.onnx';
+// Voz es_ES "davefx" (CC0). El enlace apunta a una versión fija para que nunca cambie.
+const VOZ = 'https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx';
 const VOZ_BYTES = 63221984;
 const HZ = 22050;
 const ESCALAS = [0.5, 1, 0.333]; // ajustes recomendados por el autor de la voz
 const KBPS = 48; // unos 22 MB por hora
 
 async function cargarVoz() {
-  const cache = await caches.open('voz-ald-medium');
+  await caches.delete('voz-ald-medium'); // la voz anterior: libera 63 MB
+  const cache = await caches.open('voz-davefx-medium');
   const guardada = await cache.match(VOZ);
   if (guardada) return new Uint8Array(await guardada.arrayBuffer());
 

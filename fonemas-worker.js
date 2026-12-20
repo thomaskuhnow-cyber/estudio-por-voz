@@ -18,7 +18,7 @@ async function interpretar(textos) {
       return exports;
     },
   });
-  modulo.callMain(['-l', 'es-419', '--input', JSON.stringify(textos.map(t => ({ text: t.replace(OTROS_ALFABETOS, ' ') }))), '--espeak_data', '/espeak-ng-data']);
+  modulo.callMain(['-l', 'es', '--input', JSON.stringify(textos.map(t => ({ text: t.replace(OTROS_ALFABETOS, ' ') }))), '--espeak_data', '/espeak-ng-data']);
   if (salida.length !== textos.length) throw new Error('no se pudo interpretar el texto');
   return salida;
 }

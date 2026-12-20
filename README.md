@@ -73,4 +73,4 @@ Al reemplazar cualquier archivo en GitHub, edita también `sw.js` y sube el núm
 
 ## Licencias de lo incluido
 
-pdf.js (Apache 2.0), ONNX Runtime Web (MIT), lamejs (LGPL 3.0), piper-wasm (MIT, incluye espeak-ng, GPL 3.0). La voz `es_MX-ald-medium` es de dominio público y se descarga desde Hugging Face.
+pdf.js (Apache 2.0), ONNX Runtime Web (MIT), lamejs (LGPL 3.0), piper-wasm (MIT, incluye espeak-ng, GPL 3.0). La voz `es_ES-davefx-medium` es CC0 y se descarga desde Hugging Face.

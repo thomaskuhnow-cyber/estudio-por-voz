@@ -483,7 +483,7 @@ document.addEventListener('visibilitychange', () => {
 
 $('instalar').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || !esIphone;
 if (localStorage.etapa) {
-  avisar(`La última vez la app se cerró al ${localStorage.etapa} (versión 5). Lo avanzado quedó guardado: toca Continuar.`);
+  avisar(`La última vez la app se cerró al ${localStorage.etapa} (versión 6). Lo avanzado quedó guardado: toca Continuar.`);
   localStorage.removeItem('etapa');
 }
 // Al instalarse o actualizarse se recarga, para no mezclar versiones, salvo que ya haya algo en marcha.
